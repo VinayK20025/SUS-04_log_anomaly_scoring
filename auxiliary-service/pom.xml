@@ -1,0 +1,13 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>app.loganomaly</groupId><artifactId>log-anomaly-scoring</artifactId><version>1.0.0</version></parent>
+  <artifactId>auxiliary-service</artifactId>
+  <properties><main.class>app.loganomaly.auxiliary.AuxiliaryService</main.class></properties>
+  <dependencies>
+    <dependency><groupId>app.loganomaly</groupId><artifactId>common</artifactId><version>1.0.0</version></dependency>
+  </dependencies>
+  <build><plugins>
+    <plugin><artifactId>maven-shade-plugin</artifactId></plugin>
+  </plugins></build>
+
+</project>

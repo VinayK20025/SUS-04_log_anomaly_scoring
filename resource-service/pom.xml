@@ -1,0 +1,15 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>app.loganomaly</groupId><artifactId>log-anomaly-scoring</artifactId><version>1.0.0</version></parent>
+  <artifactId>resource-service</artifactId>
+  <properties><main.class>app.loganomaly.resource.ResourceService</main.class></properties>
+  <dependencies>
+    <dependency><groupId>app.loganomaly</groupId><artifactId>common</artifactId><version>1.0.0</version></dependency>
+    <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><version>2.3.232</version></dependency>
+    <dependency><groupId>com.zaxxer</groupId><artifactId>HikariCP</artifactId><version>5.1.0</version></dependency>
+  </dependencies>
+  <build><plugins>
+    <plugin><artifactId>maven-shade-plugin</artifactId></plugin>
+  </plugins></build>
+
+</project>

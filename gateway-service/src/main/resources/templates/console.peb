@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log Anomaly Scoring</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="/">Log Anomaly Scoring</a>
+    <nav aria-label="Main navigation">
+      <a href="/batches"{% if page == "batches" %} aria-current="page"{% endif %}>Batches</a>
+      <a href="/submit"{% if page == "submit" %} aria-current="page"{% endif %}>Submit batch</a>
+    </nav>
+  </div>
+</header>
+<main class="shell">
+{% if page == "home" %}
+  <section class="intro">
+    <h1>Log anomaly scoring</h1>
+    <p>Submit structured application logs to compare error rates, latency and event frequencies against a service baseline.</p>
+    <div class="actions">
+      <a class="button" href="/submit">Submit a log batch</a>
+      <a class="button secondary" href="/batches">Browse batches</a>
+    </div>
+  </section>
+  <section class="split">
+    <div class="panel">
+      <h2>Look up a service</h2>
+      <form method="get" action="/batches">
+        <label for="serviceId">Service ID</label>
+        <div class="row"><input id="serviceId" name="serviceId" value="checkout" required maxlength="40" pattern="[a-z][a-z0-9\-]{0,39}">
+        <button type="submit">View overview</button></div>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>Find a batch</h2>
+      <form method="get" action="/lookup">
+        <label for="batchId">Batch ID</label>
+        <div class="row"><input id="batchId" name="id" placeholder="Batch UUID" required maxlength="36">
+        <button type="submit">View status</button></div>
+      </form>
+    </div>
+  </section>
+{% elseif page == "batches" %}
+  <h1>Service overview</h1>
+  <form class="panel compact" method="get" action="/batches">
+    <label for="serviceId">Service ID</label>
+    <div class="row"><input id="serviceId" name="serviceId" value="{{ serviceId }}" required maxlength="40" pattern="[a-z][a-z0-9\-]{0,39}">
+    <button type="submit">View overview</button></div>
+  </form>
+  <section class="panel">
+    <h2>Baseline for {{ serviceId }}</h2>
+    <dl class="facts">
+      <div><dt>Expected error rate</dt><dd>{{ overview.baseline.errorRate * 100 }}%</dd></div>
+      <div><dt>Expected latency</dt><dd>{{ overview.baseline.latencyLowMs }}–{{ overview.baseline.latencyHighMs }} ms</dd></div>
+    </dl>
+    <dl class="facts frequencies">
+    {% for entry in overview.baseline.eventFrequencies %}
+      <div><dt>{{ entry.key }}</dt><dd>{{ entry.value * 100 }}%</dd></div>
+    {% endfor %}
+    </dl>
+  </section>
+  <section class="panel">
+    <h2>Recent batches</h2>
+    {% if overview.batches is empty %}
+      <p class="muted">No batches have been submitted for this service.</p>
+    {% else %}
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Batch ID</th><th scope="col">Submitted at (UTC)</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for batch in overview.batches %}
+        <tr><td><a href="/batches/{{ batch.id }}"><code>{{ batch.id }}</code></a></td>
+        <td>{{ batch.submittedAt }}</td><td><span class="state {{ batch.state }}">{{ batch.state }}</span></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </section>
+{% elseif page == "submit" %}
+  <h1>Submit a log batch</h1>
+  <p>Enter up to 5,000 events for one service. Each line uses <code>timestamp,severity,type,durationMs</code>.</p>
+  {% if error is defined %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+  <form class="panel" method="post" action="/submit">
+    <label for="serviceId">Service ID</label>
+    <input id="serviceId" name="serviceId" value="{{ serviceId }}" required maxlength="40" pattern="[a-z][a-z0-9\-]{0,39}">
+    <label for="lines">Log events</label>
+    <textarea id="lines" name="lines" rows="9" spellcheck="false" required aria-describedby="format">{{ lines }}</textarea>
+    <p class="muted" id="format">Use ISO-8601 timestamps and one of DEBUG, INFO, WARN, ERROR or FATAL for severity.</p>
+    <button type="submit">Submit for scoring</button>
+  </form>
+{% elseif page == "status" %}
+  <div class="heading-row">
+    <div><h1>Batch status</h1><code class="batch-id">{{ batch.id }}</code></div>
+    <a class="button secondary" href="/batches/{{ batch.id }}">Refresh status</a>
+  </div>
+  <section class="panel">
+    <dl class="facts">
+      <div><dt>Status</dt><dd><span class="state {{ batch.state }}">{{ batch.state }}</span></dd></div>
+      <div><dt>Service</dt><dd><a href="/batches?serviceId={{ batch.serviceId }}">{{ batch.serviceId }}</a></dd></div>
+      <div><dt>Submitted at (UTC)</dt><dd>{{ batch.submittedAt }}</dd></div>
+    </dl>
+    {% if batch.failure is not empty %}<p class="alert" role="alert">{{ batch.failure }}</p>{% endif %}
+  </section>
+  {% if batch.result is not empty %}
+  <section class="panel">
+    <h2>Anomaly result</h2>
+    <dl class="facts">
+      <div><dt>Score out of 100</dt><dd>{{ batch.result.anomalyScore }}</dd></div>
+      <div><dt>Events</dt><dd>{{ batch.result.eventCount }}</dd></div>
+      <div><dt>Error rate</dt><dd>{{ (batch.result.errorRate * 100) | numberformat("0.##") }}%</dd></div>
+      <div><dt>Mean duration</dt><dd>{{ batch.result.meanDurationMs | numberformat("0.##") }} ms</dd></div>
+    </dl>
+    <h3>Largest event-frequency deviations</h3>
+    {% if batch.result.anomalousEventTypes is empty %}<p>No frequency deviations.</p>{% else %}
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Event type</th><th scope="col">Count</th><th scope="col">Observed</th><th scope="col">Expected</th></tr></thead>
+      <tbody>{% for item in batch.result.anomalousEventTypes %}
+        <tr><td>{{ item.type }}</td><td>{{ item.count }}</td>
+        <td>{{ (item.observedFrequency * 100) | numberformat("0.##") }}%</td>
+        <td>{{ (item.expectedFrequency * 100) | numberformat("0.##") }}%</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </section>
+  {% endif %}
+  <section class="panel">
+    <h2>Submitted events</h2>
+    <pre>{% for line in batch.lines %}{{ line }}
+{% endfor %}</pre>
+  </section>
+{% else %}
+  <h1>Request failed</h1>
+  <p class="alert" role="alert">{{ error }}</p>
+  <a href="/">Return home</a>
+{% endif %}
+</main>
+</body>
+</html>

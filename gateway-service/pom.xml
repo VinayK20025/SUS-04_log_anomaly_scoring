@@ -1,0 +1,20 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>app.loganomaly</groupId><artifactId>log-anomaly-scoring</artifactId><version>1.0.0</version></parent>
+  <artifactId>gateway-service</artifactId>
+  <properties><main.class>app.loganomaly.gateway.GatewayService</main.class></properties>
+  <dependencies>
+    <dependency><groupId>app.loganomaly</groupId><artifactId>common</artifactId><version>1.0.0</version></dependency>
+    <dependency><groupId>io.pebbletemplates</groupId><artifactId>pebble</artifactId><version>3.2.4</version></dependency>
+    <dependency><groupId>io.rest-assured</groupId><artifactId>rest-assured</artifactId><version>5.5.5</version><scope>test</scope></dependency>
+  </dependencies>
+  <build><plugins>
+    <plugin><artifactId>maven-shade-plugin</artifactId></plugin>
+    <plugin>
+      <artifactId>maven-failsafe-plugin</artifactId><version>3.5.4</version>
+      <configuration><systemPropertyVariables><gateway.url>${gateway.url}</gateway.url></systemPropertyVariables></configuration>
+      <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
+    </plugin>
+  </plugins></build>
+
+</project>

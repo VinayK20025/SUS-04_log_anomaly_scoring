@@ -1,0 +1,14 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>app.loganomaly</groupId><artifactId>log-anomaly-scoring</artifactId><version>1.0.0</version></parent>
+  <artifactId>processing-service</artifactId>
+  <properties><main.class>app.loganomaly.processing.ProcessingService</main.class></properties>
+  <dependencies>
+    <dependency><groupId>app.loganomaly</groupId><artifactId>common</artifactId><version>1.0.0</version></dependency>
+    <dependency><groupId>com.rabbitmq</groupId><artifactId>amqp-client</artifactId><version>5.26.0</version></dependency>
+  </dependencies>
+  <build><plugins>
+    <plugin><artifactId>maven-shade-plugin</artifactId></plugin>
+  </plugins></build>
+
+</project>
